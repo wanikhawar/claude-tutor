@@ -32,13 +32,15 @@
   import Ring from "./Ring.svelte";
   import ModelPicker from "./ModelPicker.svelte";
   import Composer from "./Composer.svelte";
-  import SendButton from "./SendButton.svelte";
   import Thumbs from "./Thumbs.svelte";
   import { Attachments } from "../lib/attachments.svelte";
   import { toInputs, type Img } from "../lib/images";
   import { loadDraft, masteryColor, masteryLevel, relativeDue, saveDraft, scoreColor } from "../lib/util";
 
   let { plan }: { plan: Plan } = $props();
+  const uid = $props.id();
+  const confidenceLabelId = `${uid}-confidence`;
+  const confidenceHelpId = `${uid}-confidence-help`;
 
   /** A message as it's pushed; `push` numbers it. */
   type NewMsg =
@@ -90,6 +92,7 @@
   /** No default: a rating the learner actually chose is a much better signal. */
   let confidence = $state<Confidence | null>(null);
   let needConfidence = $state(false);
+  let confidenceEl = $state<HTMLDivElement>();
   /** The Claude request in flight, so it can be cancelled. */
   let request: AbortController | null = null;
   /** An explanation Clawd hasn't read yet: saved as the draft until it has, in case the request fails. */
@@ -139,6 +142,7 @@
   let activeQuestionId = $state<number | null>(null);
 
   const lastClawd = $derived(msgs.findLast((m) => m.kind !== "me" && m.kind !== "divider")?.id);
+  const latestGradeId = $derived(msgs.findLast((m) => m.kind === "grade")?.id);
 
   /** Cards that can be taller than the viewport open at their top, not their bottom. */
   const TALL = ["feedback", "grade", "question", "summary"];
@@ -155,7 +159,14 @@
     await tick();
     const el = threadEl?.querySelector<HTMLElement>(`[data-msg="${id}"]`);
     if (el && threadEl && el.offsetHeight > threadEl.clientHeight * 0.6) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      // Keep the follow-up in view when its input takes focus, even after a long correction.
+      const top = el.getBoundingClientRect().top;
+      const check = el.querySelector(".check")?.getBoundingClientRect();
+      const reveal = check ? Math.max(top, check.bottom + 24 - threadEl.clientHeight) : top;
+      threadEl.scrollTo({
+        top: threadEl.scrollTop + reveal - threadEl.getBoundingClientRect().top - 12,
+        behavior: "smooth",
+      });
     } else {
       void scrollDown();
     }
@@ -274,7 +285,6 @@
       };
       void focusInput();
     } else {
-      push({ kind: "divider", text: `Quiz · ${step.count} questions` });
       touch(...step.conceptIds);
       store.currentConceptId = null;
       // Not the previous step's phase: cancelling must not drop the learner back into a finished step.
@@ -282,11 +292,7 @@
       void run(async (signal) => {
         const set = await api.makeQuiz(step.conceptIds, step.count, signal);
         if (!set.questions.length) throw new Error("Claude didn't return any questions.");
-        push({
-          kind: "say",
-          md: set.mascot_line || "Pop quiz! No peeking at your notes.",
-          mood: asMood(set.mood, "curious"),
-        });
+        if (steps.length > 1) push({ kind: "divider", text: "Quiz" });
         store.say(asMood(set.mood, "curious"), set.mascot_line);
         phase = { p: "quiz", questions: set.questions, idx: 0, stage: "answer" };
         showQuestion(set.questions, 0);
@@ -466,7 +472,11 @@
     if (!mcq && ((!text && !att.images.length) || preparing)) return;
     if (!confidence) {
       needConfidence = true;
-      store.say("curious", "Before I check: how sure are you?");
+      // Focus the group without implying that the first rating was chosen.
+      void tick().then(() => {
+        confidenceEl?.focus({ preventScroll: true });
+        confidenceEl?.parentElement?.scrollIntoView({ block: "nearest" });
+      });
       return;
     }
     const chosen = choice;
@@ -474,7 +484,7 @@
     const img = mcq ? { inputs: [], urls: [], taken: [] } : takeImages();
     const sent = push({
       kind: "me",
-      text: mcq ? `${"ABCD"[chosen!] ?? chosen! + 1}. ${q.options[chosen!]}` : text,
+      text: mcq ? `${chosen! + 1}\\. ${q.options[chosen!]}` : text,
       note: { guess: "Just guessing", unsure: "Not sure", sure: "Confident" }[conf],
       images: img.urls,
     });
@@ -634,7 +644,11 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    const typing = e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement;
+    if (e.isComposing || e.altKey) return;
+    if (e.key === "Enter" && e.repeat) {
+      e.preventDefault();
+      return;
+    }
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       // Don't let Obsidian's own Mod+Enter hotkey fire too.
       e.preventDefault();
@@ -647,27 +661,35 @@
       cancel();
       return;
     }
-    if (typing || mode === "ask") return;
+    if (e.ctrlKey || e.metaKey || mode === "ask") return;
+    const target = e.target as HTMLElement | null;
+    if (target?.isContentEditable || target?.closest("textarea, input")) return;
+    const control = target?.closest<HTMLElement>("button, a[href], summary, [role=button]");
+    const radio = control?.getAttribute("role") === "radio" ? control : null;
+    const enter = e.key === "Enter" && !e.shiftKey;
     if (phase.p === "quiz" && phase.stage === "answer" && currentQ && isMcq(currentQ)) {
-      const n = Number(e.key);
-      const conf = CONFIDENCE.find(([, , key]) => key === e.key.toLowerCase());
-      if (n >= 1 && n <= currentQ.options.length) {
-        choice = n - 1;
+      const key = e.key.toUpperCase();
+      const shortcut = /^[1-9A-Z]$/.test(key)
+        ? rootEl?.querySelector<HTMLButtonElement>(`[role=radio][aria-keyshortcuts="${key}"]`)
+        : null;
+      if (shortcut) {
         e.preventDefault();
         e.stopPropagation();
-      } else if (conf) {
-        setConfidence(conf[0]);
+        shortcut.click();
+        shortcut.focus();
+      } else if (enter && (!control || radio)) {
         e.preventDefault();
         e.stopPropagation();
-      } else if (e.key === "Enter" && choice !== null) {
-        e.preventDefault();
-        // Enter on a focused option or confidence radio picks it first, so the submit uses what's focused.
-        const t = e.target as HTMLElement | null;
-        if (t?.getAttribute("role") === "radio" && rootEl?.contains(t)) t.click();
+        // Enter on an unselected option selects it. A rating always needs an explicit choice.
+        if (radio?.getAttribute("aria-checked") === "false") {
+          radio.click();
+          return;
+        }
         submitAnswer();
       }
     } else if (
-      e.key === "Enter" &&
+      enter &&
+      !control &&
       (phase.p === "explained" || (phase.p === "quiz" && (phase.stage === "graded" || phase.stage === "checked")))
     ) {
       e.preventDefault();
@@ -676,9 +698,9 @@
   }
 
   const CONFIDENCE: [Confidence, string, string][] = [
-    ["guess", "Guessing", "g"],
-    ["unsure", "Unsure", "u"],
-    ["sure", "Confident", "c"],
+    ["guess", "Guessing", "G"],
+    ["unsure", "Unsure", "U"],
+    ["sure", "Confident", "C"],
   ];
 
   function setConfidence(c: Confidence) {
@@ -696,7 +718,10 @@
     // currentTarget is null once the event has finished dispatching, so take it now.
     const group = e.currentTarget as HTMLElement;
     const i = CONFIDENCE.findIndex(([id]) => id === confidence);
-    const next = CONFIDENCE[(i + dir + CONFIDENCE.length) % CONFIDENCE.length][0];
+    const next =
+      CONFIDENCE[
+        i === -1 ? (dir > 0 ? 0 : CONFIDENCE.length - 1) : (i + dir + CONFIDENCE.length) % CONFIDENCE.length
+      ][0];
     setConfidence(next);
     void tick().then(() => group.querySelector<HTMLElement>("[aria-checked=true]")?.focus());
   }
@@ -774,6 +799,58 @@
   const shaky = $derived(progressRows.filter((r) => masteryLevel(r.c) === "shaky").map((r) => r.c.id));
 </script>
 
+{#snippet confidenceControls(mcq: boolean)}
+  <div class="confidence-controls" class:mcq>
+    <p class="confidence-label" id={confidenceLabelId}>How sure are you? <span>Required</span></p>
+    <div
+      class="conf"
+      class:need={needConfidence}
+      role="radiogroup"
+      aria-labelledby={confidenceLabelId}
+      aria-required="true"
+      aria-describedby={needConfidence ? confidenceHelpId : undefined}
+      tabindex="-1"
+      bind:this={confidenceEl}
+      onkeydown={confidenceKey}
+    >
+      {#each CONFIDENCE as [id, label, key], i}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={confidence === id}
+          aria-keyshortcuts={mcq ? key : undefined}
+          tabindex={confidence === id || (!confidence && i === 0) ? 0 : -1}
+          class:sel={confidence === id}
+          onclick={() => setConfidence(id)}
+        >
+          {label}{#if mcq}<kbd aria-hidden="true">{key}</kbd>{/if}
+        </button>
+      {/each}
+    </div>
+    <div class="submit-row">
+      <p class="small" class:need-text={needConfidence} id={confidenceHelpId} role="status">
+        {needConfidence ? "Choose a confidence level first." : ""}
+      </p>
+      {#if mcq}
+        <button
+          class="btn primary"
+          type="button"
+          disabled={choice === null}
+          aria-describedby={confidenceHelpId}
+          aria-keyshortcuts="Enter Control+Enter Meta+Enter"
+          onclick={submitAnswer}
+        >
+          Submit answer <kbd aria-hidden="true">Enter</kbd>
+        </button>
+      {/if}
+    </div>
+  </div>
+{/snippet}
+
+{#snippet mcqControls()}
+  {@render confidenceControls(true)}
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="session" tabindex="-1" bind:this={rootEl} onkeydown={onKey}>
@@ -820,7 +897,7 @@
             </div>
           </div>
         {:else}
-          <div class="clawd-row" data-msg={m.id}>
+          <div class="clawd-row" class:quiz-card={m.kind === "question" || m.kind === "grade"} data-msg={m.id}>
             <div class="avatar">
               <Clawd
                 mood={m.id === lastClawd && !thinking ? store.liveMood : m.mood}
@@ -860,9 +937,16 @@
                     phase.stage === "answer" &&
                     mode === "answer"}
                   onchoose={(i: number) => (choice = i)}
+                  controls={mcqControls}
                 />
               {:else if m.kind === "grade"}
-                <GradeCard g={m.g} q={m.q} latest={m.id === lastClawd} onexplain={() => explainNext(m.q)} />
+                <GradeCard
+                  g={m.g}
+                  q={m.q}
+                  latest={m.id === lastClawd}
+                  checkId={`${uid}-check-${m.id}`}
+                  onexplain={() => explainNext(m.q)}
+                />
               {:else if m.kind === "check"}
                 <div class="checked">
                   <span class="pill {m.r.understood ? 'ok' : 'notyet'}">{m.r.understood ? "Got it" : "Not yet"}</span>
@@ -958,18 +1042,28 @@
     </div>
   </div>
 
-  <footer class="composer">
+  <footer
+    class="composer"
+    class:choice-footer={phase.p === "quiz" &&
+      phase.stage === "answer" &&
+      mode === "answer" &&
+      currentQ &&
+      isMcq(currentQ)}
+  >
     <div class="col">
       {#if canAsk}
         <div class="modes">
           <button
+            aria-pressed={mode === "answer"}
             class:sel={mode === "answer"}
             onclick={() => {
               mode = "answer";
-              void focusInput();
+              if (phase.p === "quiz" && phase.stage === "answer" && currentQ && isMcq(currentQ)) {
+                void tick().then(() => rootEl?.querySelector<HTMLButtonElement>(".opts button[tabindex='0']")?.focus());
+              } else void focusInput();
             }}>Answer</button
           >
-          <button class:sel={mode === "ask"} onclick={() => (mode = "ask")}
+          <button aria-pressed={mode === "ask"} class:sel={mode === "ask"} onclick={() => (mode = "ask")}
             ><Icon name="chat" size={14} />Ask Clawd</button
           >
         </div>
@@ -1080,39 +1174,16 @@
               sendLabel="Submit"
               onsend={submitAnswer}
             />
+            {@render confidenceControls(false)}
           {/if}
-          <div class="ct-composer-footer">
-            <span class="faint small" id="conf-label">How sure?</span>
-            <div
-              class="conf"
-              class:need={needConfidence}
-              role="radiogroup"
-              aria-labelledby="conf-label"
-              tabindex="-1"
-              onkeydown={confidenceKey}
-            >
-              {#each CONFIDENCE as [id, label, key], i}
-                <button
-                  role="radio"
-                  aria-checked={confidence === id}
-                  tabindex={confidence === id || (!confidence && i === 0) ? 0 : -1}
-                  class:sel={confidence === id}
-                  onclick={() => setConfidence(id)}
-                  >{label}{#if isMcq(currentQ)}<kbd>{key.toUpperCase()}</kbd>{/if}</button
-                >
-              {/each}
-            </div>
-            {#if needConfidence}<span class="need-text small" role="status">Pick one to submit</span>{/if}
-            {#if isMcq(currentQ)}
-              <SendButton label="Submit" disabled={choice === null} onclick={submitAnswer} />
-            {/if}
-          </div>
         {:else if phase.stage === "check"}
           <Composer
             bind:value={draft}
             bind:input={inputEl}
             attachments={att}
+            compact
             label="Your answer to the quick check"
+            describedby={`${uid}-check-${latestGradeId}`}
             placeholder="Answer the quick check…"
             sendLabel="Check"
             onsend={submitCheck}
@@ -1167,7 +1238,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 20px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--border);
     background: var(--bg);
   }
@@ -1210,7 +1281,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 24px 0 12px;
+    padding: 16px 0 12px;
   }
   .thread .col {
     display: flex;
@@ -1268,7 +1339,9 @@
     max-width: min(560px, 85%);
     background: var(--accent-soft);
     border-radius: var(--r-lg) 4px var(--r-lg) var(--r-lg);
-    padding: 10px 14px;
+    padding: 8px 12px;
+  }
+  .mine :global(.ct-md p) {
     white-space: pre-wrap;
   }
   .mine small {
@@ -1338,7 +1411,7 @@
     flex: none;
     border-top: 1px solid var(--border);
     background: var(--bg);
-    padding: 10px 0 16px;
+    padding: 8px 0;
   }
   .modes {
     display: flex;
@@ -1351,8 +1424,8 @@
     gap: 5px;
     border: 0;
     background: none;
-    color: var(--text-3);
-    font-size: 0.82rem;
+    color: var(--text-2);
+    font-size: 0.85em;
     font-weight: 600;
     padding: 3px 10px;
     border-radius: 99px;
@@ -1418,42 +1491,120 @@
   .down {
     color: var(--bad);
   }
-  .need-text {
-    color: var(--bad);
-  }
   .row-actions {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
     flex-wrap: wrap;
   }
-  .conf {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
+  .quiz-card .bubble {
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
   }
-  .conf.need {
-    outline: 2px solid var(--bad-soft);
-    outline-offset: 3px;
-    border-radius: 99px;
+  .quiz-card .avatar {
+    display: none;
+  }
+  .confidence-controls {
+    display: grid;
+    gap: 7px;
+    margin-top: 12px;
+  }
+  .confidence-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 0.91em;
+    font-weight: 600;
+  }
+  .confidence-label span {
+    color: var(--text-2);
+    font-size: 0.87em;
+    font-weight: 400;
+  }
+  .submit-row {
+    display: grid;
+    gap: 6px;
+  }
+  .submit-row p:empty,
+  .submit-row:not(:has(button, .need-text)) {
+    display: none;
+  }
+  .submit-row p.need-text {
+    color: var(--bad);
+  }
+  .submit-row .btn {
+    position: relative;
+    height: 36px;
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .submit-row kbd {
+    position: absolute;
+    right: 9px;
+    border: none;
+    font-size: 11px;
+  }
+  .conf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface);
+    border-radius: 9px;
   }
   .conf button {
-    display: inline-flex;
+    display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 6px;
-    border: 1px solid var(--border);
-    background: none;
-    border-radius: 99px;
-    padding: 4px 12px;
-    font-size: 0.85rem;
-    cursor: pointer;
+    gap: 4px;
+    padding: 6px 1px;
+    border-radius: 6px;
+    font-size: 0.84em;
+    font-weight: 500;
     color: var(--text-2);
   }
-  .conf button.sel {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .conf button:hover {
+    background: var(--surface-2);
     color: var(--text);
+  }
+  .conf button.sel {
+    background: var(--bg);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 1px 3px rgb(0 0 0 / 8%);
+    color: var(--accent);
+    font-weight: 650;
+  }
+  .conf kbd {
+    padding: 0 3px;
+    line-height: 1.4;
+    font-size: 10px;
+  }
+  .conf button:focus-visible {
+    outline-width: 1px;
+    outline-offset: 0;
+  }
+  .choice-footer .modes button.sel {
+    display: none;
+  }
+  .choice-footer .modes {
+    margin: 0;
+  }
+  .choice-footer .col {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .choice-footer .model-row {
+    min-width: 0;
+    padding: 0;
+  }
+  .choice-footer .modes button {
+    padding-inline: 0;
+    white-space: nowrap;
   }
   .composer .model-row {
     display: none;
@@ -1465,6 +1616,21 @@
     }
     .composer .model-row {
       display: flex;
+    }
+  }
+  @container (max-width: 275px) {
+    .mcq .conf button {
+      flex-direction: column;
+    }
+  }
+  @container (max-width: 340px) {
+    .conf button {
+      font-size: 11px;
+      gap: 3px;
+      padding: 7px 0;
+    }
+    .choice-footer .model-row :global(.effort) {
+      display: none;
     }
   }
   @keyframes rise {
@@ -1555,7 +1721,13 @@
       display: none;
     }
     .col {
-      padding: 0 12px;
+      padding: 0 16px;
+    }
+    .top {
+      padding: 6px 8px 6px 16px;
+    }
+    .title h2 {
+      font-size: 1em;
     }
   }
 </style>

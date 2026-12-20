@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+  import { isMcq } from "../../core/types";
   import type { Question } from "../lib/api";
   import Markdown from "./Markdown.svelte";
   import Icon from "./Icon.svelte";
@@ -11,6 +13,7 @@
     answered = null,
     interactive,
     onchoose,
+    controls,
   }: {
     q: Question;
     n: number;
@@ -19,6 +22,7 @@
     answered?: number | null;
     interactive: boolean;
     onchoose: (i: number) => void;
+    controls: Snippet;
   } = $props();
 
   const KIND = {
@@ -27,7 +31,7 @@
     explain_why: "Explain why",
     spot_error: "Spot the error",
   };
-  const mcq = $derived(q.kind === "mcq" && q.options.length > 0);
+  const mcq = $derived(isMcq(q));
   const revealed = $derived(answered !== null);
 
   /** Arrow keys move the selection, like native radio buttons. */
@@ -47,20 +51,29 @@
 </script>
 
 <div class="q">
-  <p class="meta">
-    <span>Question {n} of {total}</span><span class="dot">·</span><span>{KIND[q.kind] ?? "Question"}</span><span
-      class="dot">·</span
-    ><span class="concept"><Markdown md={q.concept} inline /></span>
-  </p>
-  <Markdown md={q.question} />
+  <div>
+    <p class="meta">
+      <span class="progress">Question {n} of {total}</span>
+      <span>{KIND[q.kind] ?? "Question"}</span>
+    </p>
+    {#if total > 1}
+      <div class="track" aria-hidden="true"><span style:width={`${(n / total) * 100}%`}></span></div>
+    {/if}
+    {#if q.concept}
+      <p class="concept"><Markdown md={q.concept} inline /></p>
+    {/if}
+  </div>
+  <div class="question-prompt"><Markdown md={q.question} /></div>
   {#if mcq}
     <div class="opts" role="radiogroup" aria-label="Answer options" tabindex="-1" onkeydown={onKey}>
       {#each q.options as o, i}
         {@const correct = revealed && i === q.correct_option}
         {@const wrong = revealed && answered === i && i !== q.correct_option}
         <button
+          type="button"
           role="radio"
           aria-checked={revealed ? answered === i : choice === i}
+          aria-keyshortcuts={interactive && i < 9 ? String(i + 1) : undefined}
           tabindex={interactive && (choice === i || (choice === null && i === 0)) ? 0 : -1}
           class:sel={!revealed && choice === i}
           class:correct
@@ -68,19 +81,19 @@
           disabled={!interactive}
           onclick={() => onchoose(i)}
         >
-          <span class="key"
-            >{correct ? "" : ("ABCD"[i] ?? i + 1)}{#if correct}<Icon name="check" size={14} stroke={3} />{/if}</span
-          >
+          <span class="key">{i + 1}</span>
           <span class="opt-text"><Markdown md={o} inline /></span>
-          {#if correct}<span class="ct-sr-only">(correct answer)</span>{:else if wrong}<span class="ct-sr-only"
-              >(your answer, incorrect)</span
-            >{/if}
+          {#if correct}
+            <span class="result"><Icon name="check" size={16} stroke={3} /></span>
+            <span class="ct-sr-only">(correct answer)</span>
+          {:else if wrong}
+            <span class="result"><Icon name="x" size={16} stroke={3} /></span>
+            <span class="ct-sr-only">(your answer, incorrect)</span>
+          {/if}
         </button>
       {/each}
     </div>
-    {#if interactive}<p class="faint small">
-        Press 1–{q.options.length} to choose, G / U / C for how sure you are
-      </p>{/if}
+    {#if interactive}{@render controls()}{/if}
   {/if}
 </div>
 
@@ -88,48 +101,75 @@
   .q {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+    min-width: 0;
   }
   .meta {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-3);
     display: flex;
+    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    gap: 2px 12px;
+    padding-bottom: 6px;
+
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .track {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+  .track span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .progress {
+    color: var(--accent);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .concept {
-    color: var(--accent);
-    text-transform: none;
-    letter-spacing: 0;
+    padding-top: 6px;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .question-prompt {
+    font-size: 15px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+  .question-prompt > :global(.ct-md) {
+    line-height: 1.45;
   }
   .opts {
     display: grid;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
   }
   .opts button {
     display: flex;
-    gap: 12px;
-    align-items: flex-start;
+    gap: 8px;
+    align-items: center;
     text-align: left;
-    padding: 11px 14px;
-    border-radius: var(--r-md);
-    border: 1.5px solid var(--border);
+    min-height: 38px;
+    padding: 5px 8px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border);
     background: var(--surface);
-    cursor: pointer;
-    font-size: 0.97rem;
+    font-size: 13px;
+    line-height: 1.4;
     transition:
       border-color 0.12s,
       background 0.12s;
   }
-  .opts button:hover:not(:disabled) {
+  .opts button:hover:not(:disabled, .sel) {
     border-color: var(--border-strong);
     background: var(--surface-2);
-  }
-  .opts button:disabled {
-    cursor: default;
   }
   .opts button.sel {
     border-color: var(--accent);
@@ -143,15 +183,34 @@
     border-color: var(--bad);
     background: var(--bad-soft);
   }
-  .key {
-    width: 24px;
-    height: 24px;
+  .opt-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: 2px;
+  }
+  .result {
+    display: flex;
     flex: none;
-    border-radius: 7px;
+  }
+  .correct .result {
+    color: var(--good);
+  }
+  .wrong .result {
+    color: var(--bad);
+  }
+  .key {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    border-radius: 5px;
     display: grid;
     place-items: center;
-    font-size: 0.78rem;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
     background: var(--surface-2);
     color: var(--text-2);
   }

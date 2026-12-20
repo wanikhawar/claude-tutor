@@ -165,7 +165,7 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    /* Pages size themselves to the space beside the rail. */
+    /* Pages adapt to the available content width. */
     container-type: inline-size;
     display: flex;
     flex-direction: column;
@@ -268,5 +268,10 @@
   .toast-icon {
     color: var(--bad);
     padding-top: 5px;
+  }
+  @container (max-width: 560px) {
+    .shell {
+      flex-direction: column;
+    }
   }
 </style>

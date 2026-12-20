@@ -16,12 +16,12 @@
   --text: var(--text-normal);
   --text-2: var(--text-muted);
   --text-3: var(--text-faint);
-  --accent: #c96442;
+  --accent: #b54b29;
   /* Codex models' logo colour. */
   --codex: #3b6fd9;
   /* The filled part of the effort meter. */
   --meter-fill: rgba(176, 141, 87, 0.4);
-  --accent-hover: #b4583a;
+  --accent-hover: #a24124;
   --accent-text: #ffffff;
   --accent-soft: rgba(201, 100, 66, 0.12);
   --good: var(--color-green);
@@ -39,8 +39,8 @@
   --font-prose: var(--font-text);
   --font-mono: var(--font-monospace);
   --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-md: 10px;
+  --r-lg: 12px;
 
   font-family: var(--font-ui);
   font-size: var(--font-ui-medium);
@@ -50,10 +50,10 @@
 }
 
 .theme-dark .ct-root {
-  --accent: #d97757;
+  --accent: #ec906d;
   --codex: #6f9df5;
   --meter-fill: rgba(232, 220, 196, 0.32);
-  --accent-hover: #e48a6c;
+  --accent-hover: #f5a381;
   --accent-text: #1c1b1a;
   --accent-soft: rgba(217, 119, 87, 0.16);
 }
@@ -161,6 +161,17 @@
   border-color: var(--accent);
   color: var(--accent-text);
 }
+.ct-root .btn.primary:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  color: var(--text-2);
+  border-color: transparent;
+}
+.ct-root input[type="checkbox"] {
+  --checkbox-color: var(--accent);
+  --checkbox-color-hover: var(--accent-hover);
+  --checkbox-marker-color: var(--accent-text);
+}
 .ct-root .btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
@@ -192,10 +203,11 @@
 
 .ct-root kbd {
   font-family: var(--font-mono);
+  color: inherit;
   font-size: 0.72em;
   padding: 1px 5px;
   border-radius: 4px;
-  border: 1px solid currentColor;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   background: none;
   box-shadow: none;
   opacity: 0.6;
@@ -205,7 +217,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 .ct-root .muted {
   color: var(--text-2);
@@ -242,8 +254,8 @@
 .ct-root .ct-composer {
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 16px;
-  padding: 8px;
+  border-radius: var(--r-lg);
+  padding: 7px;
   box-shadow: none;
   transition: border-color 0.15s;
 }
