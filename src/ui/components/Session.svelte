@@ -195,7 +195,7 @@
     request = ctl;
     stalled = null;
     // The composer is about to be replaced or disabled; keep focus in the session so Esc still cancels.
-    const hadFocus = !!rootEl?.contains(document.activeElement);
+    const hadFocus = !!rootEl?.contains(rootEl.ownerDocument.activeElement);
     phase = { p: "busy" };
     thinking = true;
     slow = false;
@@ -204,7 +204,7 @@
     void scrollDown();
     if (hadFocus)
       void tick().then(() => {
-        if (rootEl && !rootEl.contains(document.activeElement)) rootEl.focus({ preventScroll: true });
+        if (rootEl && !rootEl.contains(rootEl.ownerDocument.activeElement)) rootEl.focus({ preventScroll: true });
       });
     const retry = () => void run(fn, line, undo);
     try {

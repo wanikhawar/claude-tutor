@@ -33,7 +33,7 @@ export class NotePicker extends FuzzySuggestModal<TFile> {
   renderSuggestion(m: FuzzyMatch<TFile>, el: HTMLElement) {
     super.renderSuggestion(m, el);
     if (m.item.extension.toLowerCase() === "pdf") el.createSpan({ text: " PDF", cls: "ct-suggest-tag" });
-    if (this.inLibrary(m.item.path)) el.createSpan({ text: " already in library", cls: "ct-suggest-note" });
+    if (this.inLibrary(m.item.path)) el.createSpan({ text: " Already in library", cls: "ct-suggest-note" });
   }
 
   onChooseItem(f: TFile) {
@@ -118,8 +118,8 @@ export class ConceptPicker extends FuzzySuggestModal<Concept> {
 
   renderSuggestion(m: FuzzyMatch<Concept>, el: HTMLElement) {
     super.renderSuggestion(m, el);
-    if (isNew(m.item)) el.createSpan({ text: " new", cls: "ct-suggest-tag" });
-    else if (isDue(m.item)) el.createSpan({ text: " due", cls: "ct-suggest-note" });
+    if (isNew(m.item)) el.createSpan({ text: " New", cls: "ct-suggest-tag" });
+    else if (isDue(m.item)) el.createSpan({ text: " Due", cls: "ct-suggest-note" });
   }
 
   onChooseItem(c: Concept) {
