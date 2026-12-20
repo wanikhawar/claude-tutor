@@ -40,8 +40,9 @@
 
   let root = $state<HTMLDivElement>();
   $effect(() => {
-    const active = document.activeElement;
-    if (ready && (!active || active === document.body)) root?.focus({ preventScroll: true });
+    if (!ready || !root) return;
+    const { activeElement, body } = root.ownerDocument;
+    if (!activeElement || activeElement === body) root.focus({ preventScroll: true });
   });
 
   function onKey(event: KeyboardEvent) {

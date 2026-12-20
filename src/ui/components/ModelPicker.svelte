@@ -132,7 +132,7 @@
    * listening element's own handler, so the popover's keydown goes in directly.
    */
   function portal(node: HTMLElement) {
-    (btn?.ownerDocument ?? document).body.appendChild(node);
+    (btn?.ownerDocument ?? node.ownerDocument).body.appendChild(node);
     const off = [
       on(node, "keydown", popKey),
       ...["click", "input", "pointerdown", "pointermove", "pointerup", "pointercancel"].map((type) =>

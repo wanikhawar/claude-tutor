@@ -30,8 +30,10 @@
   });
 
   onMount(() => {
-    if (first && (!document.activeElement?.isConnected || document.activeElement === document.body)) {
-      heading?.focus({ preventScroll: true });
+    if (!first || !heading) return;
+    const { activeElement, body } = heading.ownerDocument;
+    if (!activeElement?.isConnected || activeElement === body) {
+      heading.focus({ preventScroll: true });
     }
   });
 

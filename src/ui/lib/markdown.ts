@@ -92,7 +92,7 @@ export function renderMarkdown(
   owner: Component,
   inline = false,
 ): () => void {
-  const inert = document.implementation.createHTMLDocument("").body;
+  const inert = target.ownerDocument.implementation.createHTMLDocument("").body;
   const source = (): Node => {
     const only = inert.firstElementChild;
     return inline && inert.childNodes.length === 1 && only?.tagName === "P" ? only : inert;
