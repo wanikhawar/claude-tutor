@@ -86,7 +86,7 @@
       if (busy || starting) return;
       for (const m of msgs) if (m.from === "error") m.retry = null;
       // The composer gets disabled while Clawd thinks; keep focus in the view so Esc still cancels.
-      const hadFocus = !!rootEl?.contains(document.activeElement);
+      const hadFocus = !!rootEl?.contains(rootEl.ownerDocument.activeElement);
       busy = true;
       slow = false;
       const ctl = new AbortController();
@@ -94,7 +94,7 @@
       const slowTimer = window.setTimeout(() => (slow = true), 8_000);
       if (hadFocus)
         void tick().then(() => {
-          if (rootEl && !rootEl.contains(document.activeElement)) rootEl.focus({ preventScroll: true });
+          if (rootEl && !rootEl.contains(rootEl.ownerDocument.activeElement)) rootEl.focus({ preventScroll: true });
         });
       store.say("thinking", "Hmm, let me think about how to put this…");
       try {

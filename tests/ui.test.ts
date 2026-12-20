@@ -1339,6 +1339,16 @@ describe("Teach topic draft", () => {
 });
 
 describe("Today", () => {
+  it("focuses Today in its pop-out without disturbing the main editor", () => {
+    const editor = document.createElement("textarea");
+    target.append(editor);
+    editor.focus();
+    const popout = document.implementation.createHTMLDocument("Pop-out");
+    component = flushSync(() => mount(Today, { target: popout.body }));
+    expect(popout.activeElement).toBe(popout.querySelector(".page"));
+    expect(document.activeElement).toBe(editor);
+  });
+
   it("waits for consent after adding an individual note during setup", async () => {
     f.settings.studyFolders = [];
     f.library.notes.clear();

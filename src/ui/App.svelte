@@ -44,7 +44,7 @@
     } else if (e.key === "Tab" && dialogEl) {
       // Keep focus inside the dialog.
       const items = [...dialogEl.querySelectorAll<HTMLButtonElement>("button")];
-      const i = items.indexOf(document.activeElement as HTMLButtonElement);
+      const i = items.indexOf(dialogEl.ownerDocument.activeElement as HTMLButtonElement);
       const next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i + 1) % items.length;
       e.preventDefault();
       items[next]?.focus();
