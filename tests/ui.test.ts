@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, tick, unmount } from "svelte";
+import App from "../src/ui/App.svelte";
 import Session from "../src/ui/components/Session.svelte";
 import Teach from "../src/ui/components/Teach.svelte";
 import Library from "../src/ui/components/Library.svelte";
@@ -10,10 +11,11 @@ import Clawd from "../src/ui/components/Clawd.svelte";
 import Today from "../src/ui/components/Today.svelte";
 import * as tutor from "../src/core/tutor";
 import { api, type FeynmanEval, type TeachReply } from "../src/ui/lib/api";
+import { NotePicker } from "../src/ui/lib/pickers";
 import { store } from "../src/ui/lib/store.svelte";
 import * as images from "../src/ui/lib/images";
 import { review } from "../src/core/srs";
-import { deferred, extracted, fixture, pdf, question } from "./helpers";
+import { deferred, extracted, file, fixture, pdf, question } from "./helpers";
 
 let target: HTMLDivElement;
 let component: ReturnType<typeof mount> | undefined;
@@ -115,13 +117,19 @@ describe("session quiz controls", () => {
     options[0].click();
     await settle();
     // Confidence has no default: submitting without one asks for it first.
-    button("Submit").click();
+    target.querySelector<HTMLButtonElement>(".submit-row button")!.click();
     await settle();
     expect(grade).not.toHaveBeenCalled();
     expect(target.querySelector(".conf.need")).not.toBeNull();
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    await settle();
+    expect(grade).not.toHaveBeenCalled();
+    expect(target.querySelector(".conf [aria-checked=true]")).toBeNull();
     target.querySelector<HTMLButtonElement>(".conf button[role=radio]")!.click();
     await settle();
-    button("Submit").click();
+    target.querySelector<HTMLButtonElement>(".submit-row button")!.click();
     await settle();
     expect(grade.mock.calls[0][1]).toBe(0);
     expect(grade.mock.calls[0][3]).toBe("guess");
@@ -130,6 +138,67 @@ describe("session quiz controls", () => {
     const all = [...target.querySelectorAll<HTMLButtonElement>(".opts button")];
     expect(all.slice(0, 4).every((b) => b.disabled)).toBe(true);
     expect(all.slice(4).every((b) => !b.disabled)).toBe(true);
+  });
+
+  it("matches numbered choices to shortcuts and keeps the follow-up ahead of optional help", async () => {
+    const id = store.concepts[0].id;
+    const q = question(id);
+    vi.spyOn(api, "makeQuiz").mockResolvedValue({ questions: [q], mood: "curious", mascot_line: "Quiz" });
+    const grade = vi.spyOn(api, "gradeAnswer").mockResolvedValue({
+      grade: {
+        correct: false,
+        score: 0,
+        feedback: "Think about the midpoint.",
+        misconception: "Chose the wrong half.",
+        misconception_id: null,
+        prerequisite_gap: "",
+        lesson: "Compare first.",
+        analogy: "",
+        check_question: "Which half remains?",
+        check_answer: "Left",
+        mood: "curious",
+        mascot_line: "Try again",
+      },
+      misconception_id: 42,
+    });
+    const check = vi.spyOn(api, "checkAnswer").mockResolvedValue({
+      understood: true,
+      feedback: "Exactly.",
+      mood: "happy",
+      mascot_line: "Yes",
+    });
+    component = flushSync(() =>
+      mount(Session, {
+        target,
+        props: { plan: { id: 1, title: "Quiz", steps: [{ kind: "quiz", conceptIds: [id], count: 1 }] } },
+      }),
+    );
+    await settle();
+    expect([...target.querySelectorAll(".opts .key")].map((el) => el.textContent?.trim())).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+    ]);
+    for (const key of ["2", "c", "Enter"]) {
+      target
+        .querySelector(".session")!
+        .dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      await settle();
+    }
+    expect(grade.mock.calls[0].slice(1, 4)).toEqual([1, "", "sure"]);
+    const feedback = target.querySelector(".grade")!;
+    expect(feedback.querySelector("details[open]")).toBeNull();
+    expect(feedback.textContent).toMatch(/Chose the wrong half.*Which half remains.*Compare first/s);
+    const box = target.querySelector<HTMLTextAreaElement>("textarea")!;
+    type(box, "Left");
+    box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await settle();
+    expect(check.mock.calls[0][0]).toMatchObject({
+      question: "Which half remains?",
+      answer: "Left",
+      misconceptionId: 42,
+    });
   });
 
   it("opens model, effort and attachment pickers without submitting a draft", async () => {
@@ -370,6 +439,24 @@ describe("session explanations", () => {
     expect(summary[1].textContent).toContain("marked as understood by you");
     expect(report).toHaveBeenCalledWith(second, "understood");
   });
+});
+
+it("keeps the active session accessible from labelled navigation while browsing", async () => {
+  component = flushSync(() => mount(App, { target }));
+  const current = () => target.querySelector("nav [aria-current=page]")?.textContent?.trim();
+  expect(current()).toBe("Today");
+  await store.startExplain(store.concepts[0].id);
+  await settle();
+  expect(current()).toBe("Session");
+  const box = target.querySelector<HTMLTextAreaElement>(".session textarea")!;
+  type(box, "My draft");
+  button("Library").click();
+  await settle();
+  expect(current()).toBe("Library");
+  button("Session").click();
+  await settle();
+  expect(current()).toBe("Session");
+  expect(target.querySelector<HTMLTextAreaElement>(".session textarea")?.value).toBe("My draft");
 });
 
 it("retries the failed manual read from the banner with automatic re-reading disabled", async () => {
@@ -632,6 +719,7 @@ describe("follow-ups", () => {
   it("doesn't read anything after setup until you pick notes", async () => {
     store.dispose();
     const g = fixture(["a.md", "b.md", "c.md"]);
+    g.settings.studyFolders = [];
     store.init(
       g.backend,
       () => g.settings,
@@ -642,11 +730,25 @@ describe("follow-ups", () => {
       ...store.snap!,
       notes: store.snap!.notes.map((n) => ({ ...n, stale: false })),
     }));
-    await store.configure(["/"]);
+    component = flushSync(() => mount(App, { target }));
+    target.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await settle();
+    button("Choose notes").click();
+    await vi.waitFor(() => expect(store.configured).toBe(true));
     await store.indexAll();
     expect(read).not.toHaveBeenCalled();
     expect(store.confirmCount).toBeNull();
-    await store.readSelected(["a.md"]);
+    await settle();
+    const picks = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(picks).toHaveLength(3);
+    expect(picks.every((input) => !input.checked)).toBe(true);
+    expect(target.textContent).not.toContain("Start studying");
+    picks[0].click();
+    await settle();
+    expect(read).not.toHaveBeenCalled();
+    expect(target.querySelector("output")?.textContent).toBe("1 Claude request");
+    button("Read selected notes").click();
+    await settle();
     expect(read.mock.calls.map(([key]) => key)).toEqual(["a.md"]);
   });
 
@@ -911,7 +1013,7 @@ describe("attachments and retries", () => {
     target.querySelectorAll<HTMLButtonElement>(".opts button")[0].click();
     target.querySelector<HTMLButtonElement>(".conf button[role=radio]")!.click();
     await settle();
-    button("Submit").click(); // an MCQ answer takes no images
+    target.querySelector<HTMLButtonElement>(".submit-row button")!.click(); // an MCQ answer takes no images
     await settle();
     button("Next question").click();
     await settle();
@@ -1237,6 +1339,48 @@ describe("Teach topic draft", () => {
 });
 
 describe("Today", () => {
+  it("waits for consent after adding an individual note during setup", async () => {
+    f.settings.studyFolders = [];
+    f.library.notes.clear();
+    const note = file("fresh.md");
+    f.files.push(note);
+    await store.refresh();
+    const read = vi.spyOn(api, "indexNote").mockResolvedValue(store.snap!);
+    vi.spyOn(NotePicker.prototype, "open").mockImplementation(function (this: NotePicker) {
+      this.onChooseItem(note);
+    });
+    component = flushSync(() => mount(App, { target }));
+    button("Choose an individual note or PDF").click();
+    await vi.waitFor(() => expect(target.textContent).toContain("Choose notes to read"));
+    expect(target.textContent).toContain("fresh");
+    expect(target.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("keeps selections while loading and filtering a large unread list", async () => {
+    const snap = store.snap!;
+    const notes = Array.from({ length: 201 }, (_, i) => ({
+      ...snap.notes[0],
+      key: `note-${i}.md`,
+      title: `Note ${i}`,
+      stale: true,
+      indexed: false,
+    }));
+    store.snap = { ...snap, notes, concepts: [] };
+    component = flushSync(() => mount(Today, { target }));
+    const inputs = () => target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    expect(inputs()).toHaveLength(200);
+    inputs()[0].click();
+    button("Show more (1 remaining)").click();
+    await settle();
+    expect(inputs()).toHaveLength(201);
+    type(target.querySelector<HTMLInputElement>('input[type="search"]')!, "Note 200");
+    expect(inputs()).toHaveLength(1);
+    inputs()[0].click();
+    await settle();
+    expect(target.querySelector("output")?.textContent).toBe("2 Claude requests");
+  });
+
   it("brings back a failed concept once it falls due, with nothing else changing", async () => {
     vi.useFakeTimers({ now: new Date(2026, 9, 21, 12) });
     try {
@@ -1340,7 +1484,7 @@ describe("Ask Clawd history", () => {
     target.querySelectorAll<HTMLButtonElement>(".opts button")[0].click();
     target.querySelector<HTMLButtonElement>(".conf button[role=radio]")!.click();
     await settle();
-    button("Submit").click();
+    target.querySelector<HTMLButtonElement>(".submit-row button")!.click();
     await settle();
     button("Next question").click();
     await settle();

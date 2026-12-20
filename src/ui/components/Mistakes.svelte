@@ -40,10 +40,7 @@
   <header>
     <div>
       <h1>Mistakes</h1>
-      <p class="muted">
-        Every wrong belief Clawd spots lands here. Quizzes keep targeting them until a check question proves they're
-        fixed.
-      </p>
+      {#if store.mistakes.length}<p class="muted">Answer a follow-up to clear a mistake.</p>{/if}
     </div>
     {#if store.mistakes.length}
       <button class="btn primary" onclick={() => store.mistakesQuiz()}
@@ -56,7 +53,7 @@
     <div class="empty">
       <Clawd mood="proud" size={110} />
       <h2>No misconceptions logged</h2>
-      <p class="muted">Either you're brilliant or we haven't quizzed yet.</p>
+      <p class="muted">Missed concepts will appear here after a quiz.</p>
     </div>
   {:else}
     <div class="list">
@@ -76,11 +73,11 @@
                 <p><Markdown md={m.text} inline /></p>
                 <p class="meta faint small">
                   {#if m.ts}<span title={new Date(m.ts).toLocaleString()}>Logged {timeAgo(m.ts)}</span>{/if}
-                  {#if m.source}<span class="src">· while answering “<Markdown md={m.source} inline />”</span>{/if}
+                  {#if m.source}<span class="src"><Markdown md={m.source} inline /></span>{/if}
                 </p>
               </div>
               <button class="btn sm ghost" title="Mark as resolved" onclick={() => resolve(m.id)}
-                ><Icon name="check" size={15} />Resolved</button
+                ><Icon name="check" size={15} />Mark resolved</button
               >
             </div>
           {/each}
@@ -149,7 +146,11 @@
     flex: 1;
     min-width: 0;
   }
-  .text p {
+  .src {
+    display: block;
+    margin-top: 4px;
+  }
+  .text > p:first-child {
     font-weight: 500;
   }
   .empty {
@@ -159,5 +160,55 @@
     gap: 10px;
     padding: 48px 0;
     text-align: center;
+  }
+  @container (max-width: 560px) {
+    .page {
+      padding: 18px;
+      font-size: 13px;
+    }
+    .page > header {
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .page h1 {
+      font-size: 24px;
+    }
+    .page > header .btn {
+      width: 100%;
+    }
+    .g-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 12px 14px;
+    }
+    .g-head h3 {
+      grid-column: 1 / -1;
+      font-size: 14px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .item {
+      display: grid;
+      gap: 8px;
+      padding: 12px 14px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .item .mark {
+      display: none;
+    }
+    .text {
+      overflow-wrap: anywhere;
+    }
+    .item .meta {
+      color: var(--text-2);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .item .btn {
+      justify-self: start;
+      padding-inline: 0;
+      font-size: 12px;
+    }
   }
 </style>

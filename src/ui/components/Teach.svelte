@@ -283,19 +283,16 @@
 <div class="teach" tabindex="-1" bind:this={rootEl} onkeydown={onKey}>
   {#if !started}
     <div class="start">
-      <Clawd mood={store.liveMood} size={110} />
+      <Clawd mood={store.liveMood} size={72} />
       <h2>What do you want to learn?</h2>
-      <p class="muted lede">
-        Name a concept, ask a question, or attach a photo of a problem. Clawd will teach it step by step, but it won't
-        just hand you answers: expect questions back, and hints when you're stuck.
-      </p>
+      <p class="muted lede">Ask a question or attach a problem. Clawd will guide you with hints.</p>
       <div class="start-box">
         <Composer
           bind:value={topic}
           attachments={att}
           busy={waiting}
           label="What do you want to learn?"
-          placeholder="Ask a question or describe a topic…"
+          placeholder="What are you working on?"
           sendLabel="Teach me"
           onsend={() => void start()}
         />
@@ -305,9 +302,11 @@
       </div>
       {#if suggestions.length}
         <div class="chips">
-          <span class="faint small">From your library:</span>
+          <span class="muted small">From your library</span>
           {#each suggestions as s}
-            <button class="chip" onclick={() => start(s)}><Markdown md={s} inline /></button>
+            <button class="chip" onclick={() => start(s)}
+              ><Markdown md={s} inline /><Icon name="right" size={14} /></button
+            >
           {/each}
         </div>
       {/if}
@@ -692,6 +691,45 @@
     }
     .progress .bar {
       width: 90px;
+    }
+  }
+  @container (max-width: 560px) {
+    .start {
+      margin: 0 auto;
+      padding: 22px 16px;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .start h2 {
+      font-size: 19px;
+      text-wrap: balance;
+    }
+    .lede {
+      font-size: 13px;
+      text-wrap: pretty;
+    }
+    .chips {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      text-align: left;
+    }
+    .chips .chip {
+      padding: 10px 0;
+      border: 0;
+      border-top: 1px solid var(--border);
+      border-radius: 0;
+      font-size: 13px;
+      color: var(--text);
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
+    .chips .chip:hover {
+      color: var(--accent);
+    }
+    .chips .chip :global(svg) {
+      flex: none;
+      color: var(--text-2);
     }
   }
 </style>
