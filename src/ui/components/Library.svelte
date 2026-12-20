@@ -182,16 +182,18 @@
     </button>
     <div class="note-actions">
       {#if g.concepts.length}
-        <button class="quiz" title="Quiz me on this" onclick={() => store.noteQuiz(g.note.key)}
-          ><Icon name="zap" size={14} /><span>Quiz</span></button
-        >
+        <button class="quiz" title="Quiz me on this" onclick={() => store.noteQuiz(g.note.key)}>
+          <Icon name="zap" size={14} /><span>Quiz</span>
+        </button>
       {/if}
       <button
         title="More actions"
         aria-label="More actions for {label}"
         aria-haspopup="menu"
-        onclick={(e) => noteMenu(g, e)}><Icon name="more" size={16} /></button
+        onclick={(e) => noteMenu(g, e)}
       >
+        <Icon name="more" size={16} />
+      </button>
     </div>
   </div>
   {#if expanded}
@@ -218,8 +220,9 @@
         <li class="empty">
           {#if g.note.stale}
             {store.indexing?.current === g.note.title ? "Clawd is reading this…" : "Not read yet."}
-            {#if !store.indexing}<button class="link" onclick={() => store.indexOne(g.note.key)}>Read it now</button
-              >{/if}
+            {#if !store.indexing}<button class="link" onclick={() => store.indexOne(g.note.key)}>
+                Read it now
+              </button>{/if}
           {:else}No concepts found.{/if}
         </li>
       {/each}
@@ -266,15 +269,15 @@
       </div>
     {/if}
     <div class="d-actions">
-      <button class="btn sm primary" onclick={() => store.startExplain(c.id)}
-        ><Icon name="brain" size={14} />Explain it</button
-      >
-      <button class="btn sm" onclick={() => store.startQuiz(`Quiz: ${c.name}`, [c.id], 3)}
-        ><Icon name="zap" size={14} />Quiz me</button
-      >
-      <button class="btn sm ghost" onclick={() => store.openNote(c.note_path)}
-        ><Icon name="book" size={14} />Open note</button
-      >
+      <button class="btn sm primary" onclick={() => store.startExplain(c.id)}>
+        <Icon name="brain" size={14} />Explain it
+      </button>
+      <button class="btn sm" onclick={() => store.startQuiz(`Quiz: ${c.name}`, [c.id], 3)}>
+        <Icon name="zap" size={14} />Quiz me
+      </button>
+      <button class="btn sm ghost" onclick={() => store.openNote(c.note_path)}>
+        <Icon name="book" size={14} />Open note
+      </button>
     </div>
   </div>
 {/snippet}
@@ -293,23 +296,23 @@
         {#each store.snap?.sources.folders ?? [] as f (f)}
           <span class="src" title="Folder: {f}">
             <Icon name="folder" size={13} /><span>{f === "/" ? "Whole vault" : f}</span>
-            <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}
-              ><Icon name="x" size={12} /></button
-            >
+            <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}>
+              <Icon name="x" size={12} />
+            </button>
           </span>
         {/each}
         {#each store.snap?.sources.files ?? [] as f (f)}
           <span class="src" title="Note: {f}">
             <Icon name="file" size={13} /><span>{f.split("/").pop()}</span>
-            <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}
-              ><Icon name="x" size={12} /></button
-            >
+            <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}>
+              <Icon name="x" size={12} />
+            </button>
           </span>
         {/each}
         <button class="btn sm" onclick={() => store.pickNote()}><Icon name="file" size={14} />Add note or PDF</button>
-        <button class="btn sm ghost" onclick={() => store.pickFolder()}
-          ><Icon name="folder" size={14} />Add folder</button
-        >
+        <button class="btn sm ghost" onclick={() => store.pickFolder()}>
+          <Icon name="folder" size={14} />Add folder
+        </button>
       </div>
     </details>
   </header>
@@ -338,8 +341,10 @@
         aria-checked={filter === id}
         class:sel={filter === id}
         disabled={id !== "all" && !counts[id]}
-        onclick={() => (filter = id)}>{label}<span class="fc">{counts[id]}</span></button
+        onclick={() => (filter = id)}
       >
+        {label}<span class="fc">{counts[id]}</span>
+      </button>
     {/each}
   </div>
 
@@ -372,9 +377,9 @@
 
   {#if skipped.length}
     <details class="skipped">
-      <summary
-        ><Icon name="alert" size={14} />{skipped.length} file{skipped.length > 1 ? "s" : ""} couldn't be read</summary
-      >
+      <summary>
+        <Icon name="alert" size={14} />{skipped.length} file{skipped.length > 1 ? "s" : ""} couldn't be read
+      </summary>
       <ul>
         {#each skipped as f}<li><b>{f.rel}</b><span>{f.reason}</span></li>{/each}
       </ul>

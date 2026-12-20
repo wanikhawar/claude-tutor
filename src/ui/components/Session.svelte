@@ -964,8 +964,10 @@
                       onclick={() => {
                         msgs = msgs.filter((x) => x.id !== m.id);
                         retry();
-                      }}><Icon name="retry" size={15} />Try again</button
+                      }}
                     >
+                      <Icon name="retry" size={15} />Try again
+                    </button>
                   {/if}
                 </div>
               {:else if m.kind === "summary"}
@@ -983,9 +985,9 @@
                             color={r.score === null ? "var(--text-3)" : scoreColor(r.score)}
                           />
                           <span><Markdown md={r.name} inline /></span>
-                          <span class="faint small"
-                            >{r.self ? "marked as understood by you" : r.passed ? "nailed it" : "keep practicing"}</span
-                          >
+                          <span class="faint small">
+                            {r.self ? "marked as understood by you" : r.passed ? "nailed it" : "keep practicing"}
+                          </span>
                         </li>
                       {/each}
                     </ul>
@@ -1061,11 +1063,13 @@
               if (phase.p === "quiz" && phase.stage === "answer" && currentQ && isMcq(currentQ)) {
                 void tick().then(() => rootEl?.querySelector<HTMLButtonElement>(".opts button[tabindex='0']")?.focus());
               } else void focusInput();
-            }}>Answer</button
+            }}
           >
-          <button aria-pressed={mode === "ask"} class:sel={mode === "ask"} onclick={() => (mode = "ask")}
-            ><Icon name="chat" size={14} />Ask Clawd</button
-          >
+            Answer
+          </button>
+          <button aria-pressed={mode === "ask"} class:sel={mode === "ask"} onclick={() => (mode = "ask")}>
+            <Icon name="chat" size={14} />Ask Clawd
+          </button>
         </div>
       {/if}
 
@@ -1073,9 +1077,9 @@
         {#if thinking}
           <div class="busy-row">
             <span class="muted small">{slow ? "Still thinking…" : "Clawd is thinking…"}</span>
-            <button class="btn sm" onclick={cancel} title="Stop this request (Esc)"
-              ><Icon name="x" size={14} />Cancel</button
-            >
+            <button class="btn sm" onclick={cancel} title="Stop this request (Esc)">
+              <Icon name="x" size={14} />Cancel
+            </button>
           </div>
         {:else}
           <div class="busy-row">
@@ -1086,16 +1090,20 @@
                 onclick={() => {
                   stalled = null;
                   continueSession();
-                }}>Skip this step</button
+                }}
               >
+                Skip this step
+              </button>
               <button
                 class="btn sm"
                 disabled={!stalled}
                 onclick={() => {
                   msgs = msgs.filter((x) => !(x.kind === "error" && x.id === lastClawd));
                   stalled?.();
-                }}><Icon name="retry" size={14} />Try again</button
+                }}
               >
+                <Icon name="retry" size={14} />Try again
+              </button>
             </span>
           </div>
         {/if}
@@ -1145,22 +1153,24 @@
               class="btn ghost sm self"
               class:confused={explainPhase.attempt > 0}
               onclick={() => submitExplain(true)}
-              ><Icon name="help" size={15} />{explainPhase.attempt ? "Still confused" : "I'm stuck"}</button
             >
+              <Icon name="help" size={15} />{explainPhase.attempt ? "Still confused" : "I'm stuck"}
+            </button>
             <button
               class="btn ghost sm self understood"
               title={explainPhase.attempt ? "Move on: I've got it now" : "Skip: I already know this"}
               onclick={markUnderstood}
-              ><Icon name="check" size={15} />{explainPhase.attempt ? "I understand now" : "I know this"}</button
             >
+              <Icon name="check" size={15} />{explainPhase.attempt ? "I understand now" : "I know this"}
+            </button>
           </div>
         </div>
       {:else if phase.p === "explained"}
         <div class="row-actions">
           <button class="btn ghost" onclick={explainAgain}>Explain once more</button>
-          <button class="btn primary lg" onclick={continueSession}
-            >{isLast ? "Finish session" : "Continue"}<Icon name="arrow" size={16} /></button
-          >
+          <button class="btn primary lg" onclick={continueSession}>
+            {isLast ? "Finish session" : "Continue"}<Icon name="arrow" size={16} />
+          </button>
         </div>
       {:else if phase.p === "quiz" && currentQ}
         {#if phase.stage === "answer"}
@@ -1190,9 +1200,9 @@
           />
           <div class="ct-composer-footer">
             <div class="ct-composer-options">
-              <button class="btn ghost sm" title="Skip the check and go to the next question" onclick={nextQuestion}
-                ><Icon name="check" size={15} />I understand, next</button
-              >
+              <button class="btn ghost sm" title="Skip the check and go to the next question" onclick={nextQuestion}>
+                <Icon name="check" size={15} />I understand, next
+              </button>
             </div>
           </div>
         {:else}
@@ -1208,9 +1218,9 @@
       {:else if phase.p === "done"}
         <div class="row-actions">
           <button class="btn" onclick={end}>Back to Today</button>
-          <button class="btn primary lg" onclick={() => store.startStudy()}
-            >Keep going<Icon name="arrow" size={16} /></button
-          >
+          <button class="btn primary lg" onclick={() => store.startStudy()}>
+            Keep going<Icon name="arrow" size={16} />
+          </button>
         </div>
       {/if}
       <!-- Narrow panes have no room in the header, so the model and effort switches sit under the entry box. -->

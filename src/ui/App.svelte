@@ -93,9 +93,9 @@
       >
         <span class="toast-icon"><Icon name="alert" /></span>
         <p>{store.error}</p>
-        <button class="btn ghost icon sm" aria-label="Dismiss" onclick={() => (store.error = null)}
-          ><Icon name="x" /></button
-        >
+        <button class="btn ghost icon sm" aria-label="Dismiss" onclick={() => (store.error = null)}>
+          <Icon name="x" />
+        </button>
       </div>
     {/if}
     {#if store.toast}
@@ -105,9 +105,9 @@
           {#if store.toast.action}
             <button class="btn sm" onclick={() => store.runToastAction()}>{store.toast.action.label}</button>
           {/if}
-          <button class="btn ghost icon sm" aria-label="Dismiss" onclick={() => (store.toast = null)}
-            ><Icon name="x" /></button
-          >
+          <button class="btn ghost icon sm" aria-label="Dismiss" onclick={() => (store.toast = null)}>
+            <Icon name="x" />
+          </button>
         </div>
       {/key}
     {/if}
@@ -135,8 +135,10 @@
               class:primary={c.primary && !c.danger}
               class:danger={c.danger}
               class:strong={c.primary}
-              onclick={() => store.answer(c.id)}>{c.label}</button
+              onclick={() => store.answer(c.id)}
             >
+              {c.label}
+            </button>
           {/each}
         </div>
       </div>

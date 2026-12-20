@@ -25,9 +25,9 @@
 
 <div class="grade">
   <div class="verdict {state}">
-    <span class="badge"
-      ><Icon name={g.correct ? "check" : state === "part" ? "help" : "x"} size={14} stroke={2.5} /></span
-    >
+    <span class="badge">
+      <Icon name={g.correct ? "check" : state === "part" ? "help" : "x"} size={14} stroke={2.5} />
+    </span>
     <h3>{title}</h3>
   </div>
   {#if g.correct}
@@ -67,9 +67,9 @@
       </details>
     </div>
     {#if onexplain && latest}
-      <button class="btn sm ghost self-start" onclick={onexplain}
-        ><Icon name="brain" size={15} />Explain this concept next</button
-      >
+      <button class="btn sm ghost self-start" onclick={onexplain}>
+        <Icon name="brain" size={15} />Explain this concept next
+      </button>
     {/if}
   {/if}
 </div>
