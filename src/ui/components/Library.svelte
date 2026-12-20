@@ -283,29 +283,35 @@
   <header class="head">
     <h2>Library</h2>
     <p class="muted small">
-      {store.notes.length} notes · {store.concepts.length} concepts · click a concept for details
+      {store.notes.length}
+      {store.notes.length === 1 ? "note" : "notes"} · {store.concepts.length}
+      {store.concepts.length === 1 ? "concept" : "concepts"}
     </p>
-    <div class="sources">
-      {#each store.snap?.sources.folders ?? [] as f (f)}
-        <span class="src" title="Folder: {f}">
-          <Icon name="folder" size={13} />{f === "/" ? "Whole vault" : f}
-          <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}
-            ><Icon name="x" size={12} /></button
-          >
-        </span>
-      {/each}
-      {#each store.snap?.sources.files ?? [] as f (f)}
-        <span class="src" title="Note: {f}">
-          <Icon name="file" size={13} />{f.split("/").pop()}
-          <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}
-            ><Icon name="x" size={12} /></button
-          >
-        </span>
-      {/each}
-      <button class="btn sm" onclick={() => store.pickNote()}><Icon name="file" size={14} />Add note or PDF</button>
-      <button class="btn sm ghost" onclick={() => store.pickFolder()}><Icon name="folder" size={14} />Add folder</button
-      >
-    </div>
+    <details class="manage">
+      <summary>Manage sources</summary>
+      <div class="sources">
+        {#each store.snap?.sources.folders ?? [] as f (f)}
+          <span class="src" title="Folder: {f}">
+            <Icon name="folder" size={13} /><span>{f === "/" ? "Whole vault" : f}</span>
+            <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}
+              ><Icon name="x" size={12} /></button
+            >
+          </span>
+        {/each}
+        {#each store.snap?.sources.files ?? [] as f (f)}
+          <span class="src" title="Note: {f}">
+            <Icon name="file" size={13} /><span>{f.split("/").pop()}</span>
+            <button aria-label="Remove {f}" title="Remove from library" onclick={() => store.removeSource(f)}
+              ><Icon name="x" size={12} /></button
+            >
+          </span>
+        {/each}
+        <button class="btn sm" onclick={() => store.pickNote()}><Icon name="file" size={14} />Add note or PDF</button>
+        <button class="btn sm ghost" onclick={() => store.pickFolder()}
+          ><Icon name="folder" size={14} />Add folder</button
+        >
+      </div>
+    </details>
   </header>
   <div class="search">
     <Icon name="search" size={16} />
@@ -316,6 +322,9 @@
       bind:value={query}
       bind:this={searchEl}
     />
+  </div>
+  <div class="sort-row">
+    <span>Concepts</span>
     <select class="sort" aria-label="Sort notes" bind:value={sort}>
       <option value="notes">Note order</option>
       <option value="due">Most due first</option>
@@ -394,6 +403,25 @@
   .head {
     padding: 0 12px;
   }
+  .manage {
+    font-size: 13px;
+    margin-top: 8px;
+    color: var(--text-2);
+  }
+  .manage summary {
+    cursor: pointer;
+  }
+  .manage summary:hover {
+    color: var(--text);
+  }
+  .sort-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 12px 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
   .sources {
     display: flex;
     flex-wrap: wrap;
@@ -412,6 +440,9 @@
     color: var(--text-2);
     max-width: 260px;
     white-space: nowrap;
+  }
+  .src > span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -530,7 +561,7 @@
     box-shadow: inset 3px 0 0 var(--accent);
   }
   .sort {
-    font-size: 0.82em;
+    font-size: 12px;
     background: transparent;
     border: 0;
     color: var(--text-2);
@@ -741,5 +772,42 @@
     display: flex;
     align-items: center;
     gap: 4px;
+  }
+  @container (max-width: 560px) {
+    aside {
+      padding: 18px 6px 0;
+      font-size: 14px;
+    }
+    .head h2 {
+      font-size: 24px;
+    }
+    .search {
+      margin-bottom: 4px;
+    }
+    .search input {
+      font-size: 13px;
+    }
+    .filters button {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .legend {
+      padding: 10px 6px;
+      gap: 4px 8px;
+      font-size: 11px;
+      justify-content: space-between;
+      color: var(--text-2);
+    }
+    .note-head {
+      font-size: 13px;
+    }
+    .manage {
+      max-height: 24vh;
+      overflow: auto;
+    }
+    .src {
+      max-width: 100%;
+    }
   }
 </style>

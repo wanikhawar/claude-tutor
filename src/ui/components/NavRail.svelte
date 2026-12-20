@@ -1,4 +1,3 @@
-<!-- The app's navigation: a rail down the left, with labels when there's room and icons only when narrow. -->
 <script lang="ts">
   import { store } from "../lib/store.svelte";
   import { api } from "../lib/api";
@@ -20,8 +19,8 @@
   }
 </script>
 
-<nav class="rail" aria-label="Claude Tutor">
-  <div class="items">
+<div class="rail">
+  <nav class="tabs" aria-label="Claude Tutor">
     {#each items as [name, label, icon] (name)}
       <button
         class="item"
@@ -31,32 +30,33 @@
         onclick={() => go(name)}
       >
         <span class="ico">
-          <Icon name={icon} size={18} />
+          <Icon name={icon} size={16} stroke={1.75} />
           {#if name === "session"}<span class="live"></span>{/if}
           {#if name === "mistakes" && store.mistakes.length}<span class="count">{store.mistakes.length}</span>{/if}
         </span>
-        <span class="label">{label}</span>
+        {label}
       </button>
     {/each}
-  </div>
-
-  <div class="bottom">
-    {#if store.indexing}
-      <div class="chip" title="Clawd is reading: {store.indexing.current}">
-        <Ring value={store.indexing.done / store.indexing.total} size={15} width={2.5} />
-        <span class="label">Reading {store.indexing.done + 1}/{store.indexing.total}</span>
-      </div>
-    {:else if store.indexError}
-      <button class="chip bad" title={store.indexError} onclick={() => store.retryIndexing()}>
-        <Icon name="alert" size={14} /><span class="label">Couldn't read a note · Retry</span>
-      </button>
-    {/if}
-    <button class="item" title="Claude Tutor settings" onclick={() => api.openSettings()}>
-      <span class="ico"><Icon name="settings" size={18} /></span>
-      <span class="label">Settings</span>
+    <button
+      class="item settings"
+      title="Claude Tutor settings"
+      aria-label="Claude Tutor settings"
+      onclick={() => api.openSettings()}
+    >
+      <Icon name="settings" size={16} stroke={1.75} /><span class="settings-label">Settings</span>
     </button>
-  </div>
-</nav>
+  </nav>
+  {#if store.indexing}
+    <div class="chip" role="status" title="Clawd is reading: {store.indexing.current}">
+      <Ring value={store.indexing.done / store.indexing.total} size={15} width={2.5} />
+      <span>Reading {store.indexing.done + 1}/{store.indexing.total}</span>
+    </div>
+  {:else if store.indexError}
+    <button class="chip bad" title={store.indexError} onclick={() => store.retryIndexing()}>
+      <Icon name="alert" size={14} /><span>Couldn't read a note · Retry</span>
+    </button>
+  {/if}
+</div>
 
 <style>
   .rail {
@@ -64,26 +64,29 @@
     width: 168px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     padding: 10px 8px;
     border-right: 1px solid var(--border);
     overflow-y: auto;
   }
-  .items,
-  .bottom {
+  .tabs {
     display: flex;
+    flex: 1 0 auto;
     flex-direction: column;
     gap: 2px;
+  }
+  .rail .settings {
+    align-self: flex-start;
+    margin-top: auto;
   }
   .item {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 7px 10px;
-    border-radius: 8px;
+    border-radius: 5px;
     font-weight: 550;
-    font-size: 0.9em;
+    font-size: 13px;
     color: var(--text-2);
     text-align: left;
     white-space: nowrap;
@@ -95,29 +98,27 @@
   .item.active {
     background: var(--surface-2);
     color: var(--text);
-    box-shadow: inset 3px 0 0 var(--accent);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .item:focus-visible {
+    outline-offset: -2px;
   }
   .ico {
     position: relative;
     display: flex;
     flex: none;
   }
-  .label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .count {
     position: absolute;
-    top: -6px;
-    right: -9px;
-    min-width: 16px;
+    top: -3px;
+    left: 10px;
+    min-width: 13px;
     background: var(--bad);
     color: var(--accent-text);
-    font-size: 0.68em;
+    font-size: 9px;
     font-weight: 700;
-    line-height: 16px;
-    padding: 0 4px;
+    line-height: 13px;
+    padding: 0 3px;
     border-radius: 99px;
     text-align: center;
   }
@@ -125,8 +126,8 @@
     position: absolute;
     top: -2px;
     right: -3px;
-    width: 7px;
-    height: 7px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
     background: var(--accent);
   }
@@ -134,39 +135,57 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 0.8em;
+    font-size: 12px;
     color: var(--text-2);
     padding: 5px 10px;
-    margin-bottom: 4px;
-    border-radius: 8px;
+    border-radius: 5px;
     background: var(--surface-2);
     text-align: left;
-  }
-  .chip .label {
-    white-space: normal;
   }
   .chip.bad {
     color: var(--bad);
     background: var(--bad-soft);
   }
-  /* Narrow (e.g. in Obsidian's sidebar): icons only; labels stay for screen readers. */
   @container (max-width: 560px) {
     .rail {
-      width: 52px;
-      padding: 10px 6px;
+      width: auto;
+      gap: 4px;
+      padding: 0;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+      overflow: visible;
     }
-    .item,
-    .chip {
+    .tabs {
+      flex-flow: row nowrap;
+      padding-inline: 2px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .settings-label {
+      display: none;
+    }
+    .rail .settings {
+      flex: 0 0 30px;
+      align-self: stretch;
+      margin: 0;
+    }
+    .item {
+      flex: 1 0 auto;
+      flex-direction: column;
       justify-content: center;
-      padding: 8px 0;
+      gap: 2px;
+      min-height: 42px;
+      padding: 5px 3px;
+      border-radius: 0;
+      font-size: 11px;
+      line-height: 1.25;
     }
-    .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
+    .item.active {
+      background: transparent;
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+    .chip {
+      margin: 0 6px 4px;
     }
   }
 </style>

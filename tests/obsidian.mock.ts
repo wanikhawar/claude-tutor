@@ -28,7 +28,11 @@ export class Setting {}
 export class PluginSettingTab {
   hide() {}
 }
-export class FuzzySuggestModal {}
+export class FuzzySuggestModal {
+  setPlaceholder() {}
+  setInstructions() {}
+  open() {}
+}
 export class Notice {
   constructor(public message: string) {}
 }
