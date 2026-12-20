@@ -304,9 +304,9 @@
         <div class="chips">
           <span class="muted small">From your library</span>
           {#each suggestions as s}
-            <button class="chip" onclick={() => start(s)}
-              ><Markdown md={s} inline /><Icon name="right" size={14} /></button
-            >
+            <button class="chip" onclick={() => start(s)}>
+              <Markdown md={s} inline /><Icon name="right" size={14} />
+            </button>
           {/each}
         </div>
       {/if}
@@ -335,9 +335,9 @@
           <div class="sources">
             <span class="faint small">Using your notes:</span>
             {#each sources as k}
-              <button class="chip" onclick={() => store.openNote(k)}
-                ><Icon name="book" size={13} />{store.noteTitle(k)}</button
-              >
+              <button class="chip" onclick={() => store.openNote(k)}>
+                <Icon name="book" size={13} />{store.noteTitle(k)}
+              </button>
             {/each}
           </div>
         {/if}
@@ -375,8 +375,10 @@
                     onclick={() => {
                       msgs = msgs.filter((x) => x.id !== m.id);
                       retry();
-                    }}><Icon name="retry" size={15} />Try again</button
+                    }}
                   >
+                    <Icon name="retry" size={15} />Try again
+                  </button>
                 {/if}
               </div>
             </div>
@@ -399,9 +401,9 @@
               {#if savedPath}
                 <span class="saved"><Icon name="check" size={15} />Saved to {savedPath}</span>
               {:else}
-                <button class="btn primary" disabled={saving} onclick={save}
-                  ><Icon name="save" size={16} />Save as note</button
-                >
+                <button class="btn primary" disabled={saving} onclick={save}>
+                  <Icon name="save" size={16} />Save as note
+                </button>
               {/if}
               <button class="btn ghost" onclick={newLesson}>Learn something else</button>
             </div>
@@ -426,20 +428,20 @@
           />
           <div class="ct-composer-footer">
             <div class="ct-composer-options">
-              <button class="btn ghost sm self" disabled={held} onclick={() => control("hint")}
-                ><Icon name="bulb" size={15} />Hint</button
-              >
-              <button class="btn ghost sm self show" disabled={held} onclick={() => control("show")}
-                ><Icon name="eye" size={15} />Show me</button
-              >
-              <button class="btn ghost sm self got" disabled={held} onclick={() => control("next")}
-                ><Icon name="check" size={15} />I get it</button
-              >
+              <button class="btn ghost sm self" disabled={held} onclick={() => control("hint")}>
+                <Icon name="bulb" size={15} />Hint
+              </button>
+              <button class="btn ghost sm self show" disabled={held} onclick={() => control("show")}>
+                <Icon name="eye" size={15} />Show me
+              </button>
+              <button class="btn ghost sm self got" disabled={held} onclick={() => control("next")}>
+                <Icon name="check" size={15} />I get it
+              </button>
             </div>
             {#if busy}
-              <button class="btn sm cancel" onclick={cancel} title="Stop this request (Esc)"
-                ><Icon name="x" size={14} />Cancel</button
-              >
+              <button class="btn sm cancel" onclick={cancel} title="Stop this request (Esc)">
+                <Icon name="x" size={14} />Cancel
+              </button>
             {/if}
           </div>
           <!-- Narrow panes have no room in the header, so the model and effort switches sit under the entry box. -->

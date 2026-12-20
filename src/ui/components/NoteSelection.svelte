@@ -92,9 +92,9 @@
           <p class="caption empty">No notes match your search.</p>
         {/each}
         {#if shown.length > limit}
-          <button class="btn sm ghost" onclick={() => (limit += 200)}
-            >Show more ({shown.length - limit} remaining)</button
-          >
+          <button class="btn sm ghost" onclick={() => (limit += 200)}>
+            Show more ({shown.length - limit} remaining)
+          </button>
         {/if}
       </div>
     </div>

@@ -100,9 +100,9 @@
       <div class="grow">
         <p>Missing foundation: <b><Markdown md={ev.prerequisite_gap} inline /></b></p>
         {#if prereq && prereq.id !== conceptId && latest}
-          <button class="btn sm" disabled={!interactive} onclick={() => onprereq(prereq.id)}
-            >Learn “<Markdown md={prereq.name} inline />” first</button
-          >
+          <button class="btn sm" disabled={!interactive} onclick={() => onprereq(prereq.id)}>
+            Learn “<Markdown md={prereq.name} inline />” first
+          </button>
         {/if}
       </div>
     </div>
